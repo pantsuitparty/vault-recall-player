@@ -256,6 +256,27 @@ mark{background:var(--hl);color:inherit;padding:0 .08em;border-radius:2px}
 .snap{float:right;width:min(40%,168px);margin:12px 0 10px 14px;padding:6px 6px 2px;background:var(--surface);border:1px solid var(--card-edge);box-shadow:var(--shadow);transform:rotate(1.8deg);position:relative;line-height:1.3}
 .snap::before{content:"";position:absolute;top:-9px;left:50%;width:58px;height:18px;transform:translateX(-50%) rotate(-3deg);background:var(--hl);opacity:.85}
 .snap img{display:block;width:100%;max-height:210px;object-fit:cover;background:var(--desk)}
+/* tap a card's picture to see it full screen */
+.snapzoom{display:block;position:relative;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:0}
+.snapzoom:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.zgrip{position:absolute;right:4px;bottom:4px;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:rgb(20 22 28 / .62);color:#fff;pointer-events:none}
+.zoom{position:fixed;inset:0;z-index:1000;background:rgb(10 12 16 / calc(.97 * var(--zfade,1)));opacity:0;transition:opacity .2s ease;touch-action:none;overscroll-behavior:contain}
+.zoom.on{opacity:1}
+.zstage{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;padding:calc(env(safe-area-inset-top,0px) + 56px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px));cursor:zoom-out}
+.zstage img{max-width:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transform-origin:center;will-change:transform;background:#fff;box-shadow:0 10px 40px rgb(0 0 0 / .5);cursor:zoom-in}
+.zoom.zoomed .zstage img{cursor:grab}
+.zbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(rgb(0 0 0 / .55),transparent);color:#fff;pointer-events:none}
+.zbar>*{pointer-events:auto}
+.zcap{flex:1;min-width:0;font:600 .9rem/1.3 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zhint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);margin:0;padding:7px 12px;border-radius:999px;background:rgb(255 255 255 / .14);color:#fff;font:400 .72rem/1.2 var(--f-mono);white-space:nowrap;pointer-events:none;animation:zhint 3.2s ease forwards}
+.zoom.zoomed .zhint{opacity:0;animation:none}
+@keyframes zhint{0%,70%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.zhint{animation:none;opacity:.8}}
+.zbtn{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid rgb(255 255 255 / .3);background:rgb(255 255 255 / .12);color:#fff;font:500 1.35rem/1 var(--f-body);display:grid;place-items:center;padding:0}
+.zbtn:hover{background:rgb(255 255 255 / .22)}
+.zbtn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.zclose{font-size:1.6rem;background:rgb(255 255 255 / .2)}
+@media (max-width:480px){.zbtn[data-z="out"],.zbtn[data-z="in"]{display:none}}
 .snap figcaption{font:400 .68rem/1.5 var(--f-mono);color:var(--ink-soft);text-align:center;padding:4px 0 2px;overflow-wrap:anywhere}
 @media (max-width:480px){.snap{width:min(44%,140px)}}
 .who{clear:both;display:inline-block;margin-top:6px;font:600 .74rem/1.6 var(--f-mono);color:var(--ink-soft);border-top:2px solid var(--hl-solid);padding-top:2px}
@@ -337,9 +358,22 @@ summary.ftab::after{content:"";margin-left:auto;width:8px;height:8px;border-righ
 .leeches{border-top:4px solid var(--warn)}
 .leeches .chip{background:var(--warn);color:var(--card);border-color:transparent}
 .danger-l{color:var(--bad)!important}
+/* Tidy up: repeated cards and two-in-one cards */
+.tidy{border-top:4px solid var(--info)}
+.tidy .tpair>div{display:flex;flex-direction:column;gap:8px}
+.tside{padding:8px 10px;border-radius:8px;border:1px solid var(--line);opacity:.55}
+.tside.keep{opacity:1;border-color:color-mix(in srgb,var(--good) 45%,var(--line));background:color-mix(in srgb,var(--good) 6%,var(--surface))}
+.tside .tag{font:600 .68rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--good)}
+.tidy .tpair .linkish{align-self:flex-start}
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;max-width:min(92vw,460px);padding:12px 16px;border-radius:12px;background:var(--btn);color:var(--btn-ink);box-shadow:0 10px 30px -10px rgba(0,0,0,.5);transition:opacity .2s,transform .2s;z-index:50;font-size:.92rem}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;padding:4px 2px}
+
+.recheck{border-top:4px solid var(--info)}
+.recheck .was{text-decoration:line-through;opacity:.7}
+
+.notes{border-top:4px solid var(--ink-soft)}
+.srcrow select{margin-top:8px;width:100%;height:42px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
 
 /* Summary */
 .done{align-items:center;text-align:center;padding:28px 18px;background:var(--card);border:1px solid var(--card-edge);border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
@@ -671,6 +705,12 @@ function deleteCard(id) {
 }
 function undoDelete() {
   const u = S.undo, d = u && S.decks[u.deckId]; if (!d) return hideToast();
+  if (u.many) {
+    u.many.slice().reverse().forEach(x => { d.cards.splice(Math.min(x.index, d.cards.length), 0, x.card); if (x.pic) { d.cardPics = d.cardPics || {}; d.cardPics[x.card.id] = x.pic; } });
+    const tombs = new Set(u.many.map(x => x.tomb)), ids = new Set(u.many.map(x => x.card.id));
+    d.removed = (d.removed || []).filter(k => !tombs.has(k)); d.deleted = (d.deleted || []).filter(x => !ids.has(x));
+    d.updated = Date.now(); saveDeck(u.deckId, "cards"); hideToast(); toast(`Restored ${u.many.length} card${u.many.length === 1 ? "" : "s"}.`); if (!S.session) render(); return;
+  }
   d.cards.splice(Math.min(u.index, d.cards.length), 0, u.card);
   d.removed = (d.removed || []).filter(k => k !== u.tomb);
   d.deleted = (d.deleted || []).filter(x => x !== u.card.id);
@@ -699,13 +739,13 @@ function splitGuess(text) {
   return [t, ""];
 }
 function splitHTML(c) {
-  const [a, b] = splitGuess(c.back);
+  const [a, b] = splitGuess(c.back), qs = (typeof twoPart === "function" && twoPart(c)) || [c.front, c.front];
   const f = (id, label, val) => `<div class="field"><label for="${id}">${label}</label><textarea id="${id}" rows="2">${esc(val)}</textarea></div>`;
   return `<section class="cardedit">
     <span class="ftab" style="padding:0">Split into two cards</span>
     <p class="note">Give each card one question with one short answer. The second card starts as new.</p>
-    ${f("sp-f1", "Card 1 question", c.front)}${f("sp-b1", "Card 1 answer", a)}
-    ${f("sp-f2", "Card 2 question", c.front)}${f("sp-b2", "Card 2 answer", b)}
+    ${f("sp-f1", "Card 1 question", qs[0])}${f("sp-b1", "Card 1 answer", a)}
+    ${f("sp-f2", "Card 2 question", qs[1])}${f("sp-b2", "Card 2 answer", b)}
     ${S.editErr ? `<p class="err">${esc(S.editErr)}</p>` : ""}
     <div class="row" style="gap:8px"><button class="btn primary" data-act="split-save" data-id="${c.id}">Make two cards</button><button class="btn" data-act="split-cancel">Cancel</button></div>
   </section>`;
@@ -737,6 +777,132 @@ function leechPanelHTML(d) {
     <div class="row" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0;flex:1"><b>Cards that won’t stick</b><p class="muted">${list.length} card${list.length === 1 ? "" : "s"} you keep forgetting. Fix the wording, or practise just these.</p></div><button class="btn primary" data-act="leech-review">Practise ${list.length}</button></div>
     <div class="clist">${list.slice(0, 12).map(row).join("")}</div>
   </section>`;
+}
+/* ---------- tidying a deck: cards that repeat each other, and cards that ask two things at once ----------
+   All local: no Claude needed. Two cards are repeats when they want the same answer and talk about the same
+   thing (most of their meaningful words are shared). A card asks two things when its question joins two
+   questions that each need their own answer. */
+const answerOf = c => plain(c.kind === "cloze" || c.kind === "when" ? c.answer : (c.answer || c.back));
+const statementOf = c => plain(c.kind === "cloze" ? (c.back || c.front.replace("____", c.answer || "")) : c.front + " " + (c.back || c.answer || ""));
+function jac(A, B) { if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / (A.size + B.size - n); }
+function sameAnswer(x, y) {
+  x = norm(x); y = norm(y); if (!x || !y) return false;
+  if (x === y) return true;
+  const lo = Math.min(x.length, y.length), hi = Math.max(x.length, y.length);
+  if (lo >= 5 && hi <= lo * 2.5 && (x.includes(y) || y.includes(x))) return true;
+  return likeness(x, y) >= 0.6;
+}
+function cardSig(c) { return { c, ans: answerOf(c), front: norm(plain(c.front)), all: sigWords(statementOf(c)), q: sigWords(c.front.replace("____", " ")), yr: c.year && typeof c.year.num === "number" ? c.year.num : null }; }
+function repeatOf(a, b) {
+  if (a.front && a.front === b.front) return true;
+  if (a.yr !== null && b.yr !== null && a.yr !== b.yr) return false;
+  if (!sameAnswer(a.ans, b.ans)) return false;
+  // a year on its own says little (many things happen in one season), so those need much closer wording
+  const yearOnly = /^[~\d\s\/–-]+(bc|ad|ce|bce)?$/i.test(norm(a.ans));
+  return Math.max(jac(a.all, b.all), jac(a.q, b.q)) >= (yearOnly ? 0.6 : 0.35);
+}
+// Which card of a repeated pair is worth keeping: the one you edited or wrote, then the one with more progress.
+const keepScore = c => (c.orig || c.mine ? 1000 : 0) + (c.explicit ? 500 : 0) + (c.srs ? c.srs.reps * 10 + (c.srs.ivl || 0) : 0) + (c.fact ? 5 : 0);
+// Adds cards Claude wrote, leaving out any that repeat a card already in the deck (or one deleted) or each other.
+function withoutRepeats(existing, incoming, deleted) {
+  const sigs = existing.map(cardSig), gone = new Set((deleted || []).map(norm)), kept = []; let skipped = 0;
+  incoming.forEach(c => {
+    const s = cardSig(c);
+    if (gone.has(s.front) || sigs.some(x => repeatOf(s, x))) { skipped++; return; }
+    sigs.push(s); kept.push(c);
+  });
+  return { kept, skipped };
+}
+const WH = "(?:what|who|whom|whose|when|where|why|how|which|in what|in which|for what|to what)";
+const TWO_RE = new RegExp(`^(.*?\\S)(?:\\?\\s*|,?\\s+|;\\s*)(?:and|also|plus|as well as)\\s+(${WH}\\b.*)$`, "i");
+const asQuestion = t => { t = String(t).trim().replace(/[,;:\s]+$/, ""); t = t.charAt(0).toUpperCase() + t.slice(1); return /\?$/.test(t) ? t : t.replace(/[.!]$/, "") + "?"; };
+// The two questions inside a card that asks two unrelated things, or null.
+function twoPart(c) {
+  if (!canSplitCard(c) || c.kind === "list") return null;
+  const f = plain(c.front).replace(/\s+/g, " ").trim(); if (!/\?$/.test(f)) return null;
+  let q1 = "", q2 = "";
+  const qm = f.indexOf("?");
+  if (qm > 0 && qm < f.length - 1) { q1 = f.slice(0, qm + 1); q2 = f.slice(qm + 1).trim().replace(/^(and|also|plus)\s+/i, ""); }
+  else { const m = f.match(TWO_RE); if (m) { q1 = m[1]; q2 = m[2]; } }
+  if (!q1 || !q2 || q2.split(" ").length < 3) return null;
+  const A = sigWords(q1), B = sigWords(q2), own = [...B].filter(w => !A.has(w));
+  if (own.length < 2 || jac(A, B) >= 0.25) return null; // "…, and why?" or "…, and when did it end?" belong with the first part
+  return [asQuestion(q1), asQuestion(q2)];
+}
+let tidyMemo = { key: "", res: null };
+function tidyScan(d) {
+  const ok = new Set(d.tidyOk || []);
+  const key = d.id + ":" + d.cards.length + ":" + (d.updated || 0) + ":" + ok.size + ":" + d.cards.map(c => c.id).join("").length;
+  if (tidyMemo.key === key) return tidyMemo.res;
+  const sigs = d.cards.map(cardSig), pairs = [];
+  for (let i = 0; i < sigs.length; i++) for (let j = i + 1; j < sigs.length; j++) {
+    const a = sigs[i].c, b = sigs[j].c;
+    if (ok.has(pairKey(a.id, b.id)) || !repeatOf(sigs[i], sigs[j])) continue;
+    pairs.push({ a, b });
+  }
+  // copies of the same card form one group; the best one is kept, the rest are suggested for removal
+  const up = new Map(), find = x => { while (up.get(x) !== x) x = up.get(x); return x; };
+  pairs.forEach(p => { [p.a.id, p.b.id].forEach(x => { if (!up.has(x)) up.set(x, x); }); up.set(find(p.a.id), find(p.b.id)); });
+  const byRoot = new Map(); d.cards.forEach(c => { if (!up.has(c.id)) return; const r = find(c.id); if (!byRoot.has(r)) byRoot.set(r, []); byRoot.get(r).push(c); });
+  const groups = [...byRoot.values()].map(cs => { let keep = cs[0]; cs.forEach(c => { if (keepScore(c) > keepScore(keep)) keep = c; }); return { cards: cs, keep: keep.id }; });
+  const two = d.cards.map(c => ({ c, parts: ok.has("t|" + c.id) ? null : twoPart(c) })).filter(x => x.parts);
+  tidyMemo = { key, res: { groups, two } };
+  return tidyMemo.res;
+}
+const pairKey = (x, y) => "r|" + [x, y].sort().join("|");
+function tidyOk(d, k) { d.tidyOk = (d.tidyOk || []).concat([k]).slice(-1000); d.updated = Date.now(); saveDeck(d.id, "meta"); }
+// The repeats to remove in one go: every copy but the one suggested to keep.
+const bulkDrops = groups => groups.flatMap(g => g.cards.filter(c => c.id !== g.keep).map(c => c.id));
+function tidyPanelHTML(d) {
+  if (d.sample) return "";
+  const { groups, two } = tidyScan(d); if (!groups.length && !two.length) return "";
+  const all = S.tidyAll === d.id, cap = all ? 1e9 : 4;
+  const ans = c => md(trunc(c.kind === "cloze" || c.kind === "when" ? c.answer : (c.back || c.answer), 140));
+  const side = (g, c) => `<div class="tside${g.keep === c.id ? " keep" : ""}"><div class="q">${md(trunc(c.front, 160))}</div><div class="a">${ans(c)}</div>
+      <div class="row" style="gap:12px;margin-top:6px"><button class="linkish danger-l" data-act="tidy-drop" data-id="${c.id}">Remove this one</button>${g.keep === c.id ? `<span class="tag">${c.orig || c.mine ? "Yours, keep" : c.srs && c.srs.reps ? "Most progress, keep" : "Keep"}</span>` : ""}</div></div>`;
+  const pairRow = g => `<div class="citem tpair" style="grid-template-columns:minmax(0,1fr)"><div>${g.cards.map(c => side(g, c)).join("")}
+      <button class="linkish" data-act="tidy-keep" data-ids="${g.cards.map(c => c.id).join(",")}">They’re different, keep ${g.cards.length > 2 ? "all" : "both"}</button></div></div>`;
+  const twoRow = ({ c, parts }) => S.splitEdit === c.id ? `<div class="citem editing">${splitHTML(c)}</div>` : `<div class="citem" style="grid-template-columns:minmax(0,1fr)"><div>
+      <div class="q">${md(trunc(c.front, 200))}</div><div class="a">${ans(c)}</div>
+      <p class="muted" style="margin:6px 0 0">Asks “${esc(trunc(parts[0], 70))}” and “${esc(trunc(parts[1], 70))}”</p>
+      <div class="row" style="gap:12px;margin-top:8px"><button class="linkish" data-act="card-split" data-id="${c.id}">Split in two</button><button class="linkish" data-act="tidy-two-ok" data-id="${c.id}">Keep as is</button><button class="linkish danger-l" data-act="card-del" data-id="${c.id}">Delete</button></div></div></div>`;
+  const drops = bulkDrops(groups);
+  const bits = [groups.length ? `${drops.length} card${drops.length === 1 ? " repeats" : "s repeat"} another card` : "", two.length ? `${two.length} card${two.length === 1 ? " asks" : "s ask"} two things at once` : ""].filter(Boolean).join(", and ");
+  const more = groups.length > cap || two.length > cap;
+  return `<section class="panel tidy">
+    <div class="row" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0;flex:1"><b>Tidy up</b><p class="muted">${bits}.</p></div>
+      ${drops.length > 1 ? `<button class="btn" data-act="tidy-bulk">Remove ${drops.length} repeats</button>` : ""}</div>
+    ${groups.length ? `<p class="note" style="margin:0">Repeats. The green card is the one to keep; the faded ones are copies to remove. Remove the green one instead if you prefer another wording.</p><div class="clist">${groups.slice(0, cap).map(pairRow).join("")}</div>` : ""}
+    ${two.length ? `<p class="note" style="margin:0">Two questions in one card. Splitting gives each question its own card, so you can learn them separately.</p><div class="clist">${two.slice(0, cap).map(twoRow).join("")}</div>` : ""}
+    ${more ? `<button class="linkish" data-act="tidy-all">${all ? "Show fewer" : "Show all"}</button>` : ""}
+  </section>`;
+}
+function tidyAction(a, b) {
+  const d = S.decks[S.deckId]; if (!d) return false;
+  if (a === "tidy-drop") { deleteCard(b.dataset.id); return true; }
+  if (a === "tidy-keep") { const ids = b.dataset.ids.split(","), ks = []; ids.forEach((x, i) => ids.slice(i + 1).forEach(y => ks.push(pairKey(x, y)))); d.tidyOk = (d.tidyOk || []).concat(ks).slice(-1000); d.updated = Date.now(); saveDeck(d.id, "meta"); toast("Kept. They won’t be flagged again."); render(); return true; }
+  if (a === "tidy-two-ok") { tidyOk(d, "t|" + b.dataset.id); toast("Kept as is."); render(); return true; }
+  if (a === "tidy-all") { S.tidyAll = S.tidyAll === d.id ? null : d.id; render(); return true; }
+  if (a === "tidy-bulk") { deleteCards(bulkDrops(tidyScan(d).groups)); return true; }
+  return false;
+}
+// Deletes several cards with one Undo.
+function deleteCards(ids) {
+  const d = S.decks[S.deckId]; if (!d || !ids.length) return;
+  const many = [];
+  ids.forEach(id => {
+    const i = d.cards.findIndex(c => c.id === id); if (i < 0) return;
+    const c = d.cards[i], tomb = c.srcKey || (c.kind + "|" + norm(c.front));
+    d.cards.splice(i, 1);
+    d.removed = (d.removed || []).concat([tomb]).slice(-2000);
+    d.deleted = (d.deleted || []).concat([id]).slice(-2000);
+    let pic = null; if (d.cardPics && d.cardPics[id]) { pic = d.cardPics[id]; delete d.cardPics[id]; }
+    many.push({ card: c, index: i, tomb, pic });
+  });
+  d.updated = Date.now(); saveDeck(S.deckId, "cards");
+  S.cardEdit = null; S.factEdit = null; S.splitEdit = null;
+  toast(`Removed ${many.length} repeat${many.length === 1 ? "" : "s"}.`, { deckId: S.deckId, many });
+  render();
 }
 // Returns true when the tap was a factoid action.
 function factAction(a, b) {
@@ -1166,6 +1332,128 @@ function doneHTML() {
     </div></section>`;
 }
 
+/* ---------- full-screen picture viewer ----------
+   Tap a card's picture to fill the screen with it. Pinch, double-tap or scroll to zoom in on details (a map,
+   say), drag to look around, and close with ×, Escape, a tap outside the picture or a swipe down. It grows
+   out of the thumbnail and shrinks back into it. Built outside render() so the card underneath stays as it was. */
+const ZOOM = { el: null };
+const ZOOM_ICON = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>`;
+function openZoom(thumb, caption) {
+  if (ZOOM.el || !thumb || !thumb.src) return;
+  const el = document.createElement("div");
+  el.className = "zoom"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", caption ? "Picture: " + caption : "Picture");
+  el.innerHTML = `<div class="zstage"><img alt="${esc(caption || "Picture")}" draggable="false"></div>
+    <p class="zhint">Pinch or double-tap to zoom · swipe down to close</p><div class="zbar"><span class="zcap">${esc(caption || "")}</span>
+      <button class="zbtn" data-z="out" aria-label="Zoom out">−</button><button class="zbtn" data-z="in" aria-label="Zoom in">+</button><button class="zbtn zclose" data-z="close" aria-label="Close picture">×</button></div>`;
+  document.body.appendChild(el);
+  const img = el.querySelector("img"), stage = el.querySelector(".zstage");
+  const z = ZOOM; Object.assign(z, { el, img, stage, thumb, s: 1, x: 0, y: 0, pts: new Map(), last: 0, lastXY: null, moved: false, start: null, focus: document.activeElement });
+  img.onload = () => { fitZoom(); grow(true); };
+  img.src = thumb.currentSrc || thumb.src;
+  if (img.complete && img.naturalWidth) img.onload();
+  stage.addEventListener("pointerdown", zDown); stage.addEventListener("pointermove", zMove);
+  stage.addEventListener("pointerup", zUp); stage.addEventListener("pointercancel", zUp);
+  stage.addEventListener("wheel", e => { e.preventDefault(); zoomAt(z.s * Math.exp(-e.deltaY * 0.0022), e.clientX, e.clientY); }, { passive: false });
+  el.querySelector(".zbar").addEventListener("click", e => { const b = e.target.closest("[data-z]"); if (!b) return; const r = stage.getBoundingClientRect(), cx = r.width / 2, cy = r.height / 2; if (b.dataset.z === "close") closeZoom(); else zoomAt(z.s * (b.dataset.z === "in" ? 1.6 : 1 / 1.6), cx, cy, true); });
+  document.addEventListener("keydown", zKey, true);
+  el.querySelector(".zclose").focus({ preventScroll: true });
+  requestAnimationFrame(() => el.classList.add("on"));
+}
+// the picture's size when it just fits the screen
+function fitZoom() {
+  const z = ZOOM, cs = getComputedStyle(z.stage), w = z.img.naturalWidth || 1, h = z.img.naturalHeight || 1;
+  const aw = z.stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = z.stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const k = Math.min(aw / w, ah / h, 4);
+  z.w = w * k; z.h = h * k; z.img.style.width = z.w + "px"; z.img.style.height = z.h + "px";
+  z.max = Math.max(4, Math.min(12, w / z.w * 3)); // big pictures (maps) can be zoomed further
+  z.s = 1; z.x = 0; z.y = 0; applyZoom();
+}
+function applyZoom(anim) {
+  const z = ZOOM; if (!z.img) return;
+  z.img.style.transition = anim ? "transform .22s ease" : "none";
+  z.img.style.transform = `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
+  z.el.classList.toggle("zoomed", z.s > 1.02);
+}
+// keep the picture from being dragged off screen
+function clampZoom() {
+  const z = ZOOM, r = z.stage.getBoundingClientRect();
+  const mx = Math.max(0, (z.w * z.s - r.width) / 2), my = Math.max(0, (z.h * z.s - r.height) / 2);
+  z.x = Math.min(mx, Math.max(-mx, z.x)); z.y = Math.min(my, Math.max(-my, z.y));
+}
+function zoomAt(ns, px, py, anim) {
+  const z = ZOOM, r = z.stage.getBoundingClientRect();
+  ns = Math.min(z.max, Math.max(1, ns));
+  const cx = px - r.left - r.width / 2, cy = py - r.top - r.height / 2; // the point under the finger stays put
+  z.x = cx - (cx - z.x) * ns / z.s; z.y = cy - (cy - z.y) * ns / z.s; z.s = ns;
+  clampZoom(); applyZoom(anim);
+}
+function zDown(e) {
+  const z = ZOOM; z.stage.setPointerCapture(e.pointerId);
+  z.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (z.pts.size === 1) { z.start = { x: e.clientX, y: e.clientY, ox: z.x, oy: z.y, t: Date.now() }; z.moved = false; z.drop = 0; }
+  if (z.pts.size === 2) { const [a, b] = [...z.pts.values()]; z.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: z.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, ox: z.x, oy: z.y }; z.moved = true; }
+}
+function zMove(e) {
+  const z = ZOOM; if (!z.pts.has(e.pointerId)) return;
+  z.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (z.pts.size >= 2 && z.pinch) {
+    const [a, b] = [...z.pts.values()], p = z.pinch, r = z.stage.getBoundingClientRect();
+    const ns = Math.min(z.max, Math.max(1, p.s * Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, p.d)));
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, cx = p.mx - r.left - r.width / 2, cy = p.my - r.top - r.height / 2;
+    z.s = ns; z.x = cx - (cx - p.ox) * ns / p.s + (mx - p.mx); z.y = cy - (cy - p.oy) * ns / p.s + (my - p.my);
+    clampZoom(); applyZoom(); return;
+  }
+  const st = z.start; if (!st) return;
+  const dx = e.clientX - st.x, dy = e.clientY - st.y;
+  if (Math.hypot(dx, dy) > 6) z.moved = true;
+  if (z.s > 1.02) { z.x = st.ox + dx; z.y = st.oy + dy; clampZoom(); applyZoom(); }
+  else if (dy > 0) { z.drop = dy; z.img.style.transition = "none"; z.img.style.transform = `translateY(${dy}px) scale(${1 - Math.min(dy, 300) / 1200})`; z.el.style.setProperty("--zfade", String(Math.max(0.35, 1 - dy / 400))); }
+}
+function zUp(e) {
+  const z = ZOOM; if (!z.pts.has(e.pointerId)) return;
+  z.pts.delete(e.pointerId);
+  if (z.pts.size === 1) { const [p] = [...z.pts.values()]; z.start = { x: p.x, y: p.y, ox: z.x, oy: z.y, t: Date.now() }; z.pinch = null; return; }
+  if (z.pts.size) return;
+  z.pinch = null;
+  if (z.drop) { const d = z.drop; z.drop = 0; z.el.style.removeProperty("--zfade"); if (d > 90) return closeZoom(); applyZoom(true); return; }
+  if (z.moved) return;
+  // a tap: two quick taps zoom in (or back out); one tap outside the picture closes
+  const now = Date.now(), near = z.lastXY && Math.hypot(e.clientX - z.lastXY.x, e.clientY - z.lastXY.y) < 40;
+  if (now - z.last < 320 && near) { clearTimeout(z.tapT); z.last = 0; zoomAt(z.s > 1.02 ? 1 : Math.min(z.max, 2.6), e.clientX, e.clientY, true); return; }
+  z.last = now; z.lastXY = { x: e.clientX, y: e.clientY };
+  const onImg = e.target === z.img;
+  clearTimeout(z.tapT); if (!onImg && z.s <= 1.02) z.tapT = setTimeout(closeZoom, 330);
+}
+function zKey(e) {
+  if (!ZOOM.el) return;
+  e.stopPropagation();
+  if (e.key === "Escape") { e.preventDefault(); closeZoom(); }
+  else if (e.key === "+" || e.key === "=") zoomAt(ZOOM.s * 1.6, innerWidth / 2, innerHeight / 2, true);
+  else if (e.key === "-") zoomAt(ZOOM.s / 1.6, innerWidth / 2, innerHeight / 2, true);
+  else if (e.key === "Tab") { const bs = [...ZOOM.el.querySelectorAll("button")], i = bs.indexOf(document.activeElement); e.preventDefault(); bs[(i + (e.shiftKey ? bs.length - 1 : 1)) % bs.length].focus(); }
+}
+// grows out of (or shrinks back into) the thumbnail on the card
+function grow(open) {
+  const z = ZOOM, t = z.thumb && z.thumb.isConnected ? z.thumb.getBoundingClientRect() : null;
+  if (!t || !t.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  const r = z.stage.getBoundingClientRect(), k = Math.max(t.width / (z.w * z.s), t.height / (z.h * z.s));
+  const tx = t.left + t.width / 2 - (r.left + r.width / 2), ty = t.top + t.height / 2 - (r.top + r.height / 2);
+  const from = `translate(${tx}px, ${ty}px) scale(${k})`, to = `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
+  z.img.animate([{ transform: open ? from : to, opacity: open ? .6 : 1 }, { transform: open ? to : from, opacity: open ? 1 : .6 }], { duration: open ? 240 : 200, easing: "cubic-bezier(.2,.8,.2,1)" });
+  return true;
+}
+function closeZoom() {
+  const z = ZOOM, el = z.el; if (!el) return;
+  clearTimeout(z.tapT); document.removeEventListener("keydown", zKey, true);
+  el.classList.remove("on");
+  const animated = grow(false);
+  if (animated) z.img.style.transform = "none";
+  setTimeout(() => el.remove(), animated ? 190 : 120);
+  const f = z.focus; z.el = null; z.img = null;
+  if (f && f.isConnected) f.focus({ preventScroll: true });
+}
+addEventListener("resize", () => { if (ZOOM.el) fitZoom(); });
+
 const whoHTML = c => c.who ? `<div class="who">${esc(c.who)}</div>` : "";
 const fmtDate = t => t ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
 
@@ -1366,7 +1654,7 @@ const addPicBtn = () => "";
 function picHTML(c) {
   const src = c.pic && S.picURL[c.pic];
   if (!src) return "";
-  return `<figure class="snap"><img src="${src}" alt="${esc(c.picCaption || "Picture")}">${c.picCaption ? `<figcaption>${esc(c.picCaption)}</figcaption>` : ""}</figure>`;
+  return `<figure class="snap"><button class="snapzoom" data-act="pic-zoom" aria-label="Show the picture full screen"><img src="${src}" alt="${esc(c.picCaption || "Picture")}"><span class="zgrip" aria-hidden="true">${ZOOM_ICON}</span></button>${c.picCaption ? `<figcaption>${esc(c.picCaption)}</figcaption>` : ""}</figure>`;
 }
 async function loadState() {
   DB = await openDB();
@@ -1567,6 +1855,7 @@ function deckHTML() {
 function leaveSession() { clearTimeout(qTimer); clearInterval(S.matchTick); S.session = null; }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
+  if (b.dataset.act === "pic-zoom") { e.stopPropagation(); const f = b.closest("figure"); openZoom(b.querySelector("img"), f && f.querySelector("figcaption") ? f.querySelector("figcaption").textContent : ""); return; }
   const a = b.dataset.act;
   if (factAction(a, b)) return;
   if (a === "home") { S.factEdit = null; S.cardEdit = null; if (S.session) leaveSession(); S.msg = null; S.view = "library"; render(); }
