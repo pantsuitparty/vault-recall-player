@@ -162,6 +162,10 @@ p{margin:0}
 .mode span{font-size:.88rem;color:var(--ink-soft)}
 .mode .big{font:400 .8rem/1 var(--f-mono);color:var(--ink)}
 .browse summary{cursor:pointer;font-weight:700}
+.deck-row.paused{background:transparent;box-shadow:none;border-style:dashed}
+.deck-row.paused h3,.deck-row.paused .counts .due{color:var(--ink-soft)}
+.deck-row.paused .mbar{opacity:.5}
+.paused-note{gap:10px}
 @media (max-width:480px){.deck-row h3{flex:1 1 100%;grid-column:1/-1}.deck-row .counts{grid-column:1/-1;justify-content:flex-start}}
 .browse-q{width:100%;margin-top:12px;padding:10px 12px;font:400 16px/1.3 var(--f-body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px}
 .browse-q:focus-visible{outline:2px solid var(--info);outline-offset:1px}
@@ -466,6 +470,14 @@ function schedule(s, r, now) {
   else if (r === 3) { s.ivl = s.reps === 0 ? 1 : Math.max(s.reps === 1 ? 3 : s.ivl + 1, Math.round((s.ivl + late / 2) * s.ease)); s.reps++; s.due = now + s.ivl * DAY; s.state = "review"; }
   else { s.ivl = s.reps === 0 ? 4 : Math.max(s.ivl + 2, Math.round((s.ivl + late / 2) * s.ease * 1.3)); s.reps++; s.ease += 0.15; s.due = now + s.ivl * DAY; s.state = "review"; }
   return s;
+}
+// A right answer in a quiz on a card that's due: a light review. Picking from four is easier than recalling, so the
+// gap grows a little rather than by the full amount. New, missed and not-yet-due cards are left as they are.
+function lightReview(s, now) {
+  if (s.state !== "review" || s.due > now) return false;
+  const late = (now - s.due) / DAY;
+  s.ivl = Math.max(s.ivl + 1, Math.round((s.ivl + late / 4) * 1.2)); s.due = now + s.ivl * DAY; s.at = now;
+  return true;
 }
 function previewIvl(s, r) {
   const now = Date.now(), t = schedule(Object.assign({}, s), r, now), d = t.due - now;
@@ -934,6 +946,7 @@ function factAction(a, b) {
   }
   if (a === "card-save") { saveCardEdit(b.dataset.id); return true; }
   if (a === "card-cancel") { S.cardEdit = null; S.editErr = ""; render(); return true; }
+  if (a === "pause-deck") { togglePause(b.dataset.id); return true; }
   if (a === "browse-all") { S.browseAll = true; render(); return true; }
   if (a === "undo-rate") { undoRate(); return true; }
   if (a === "start-mix-quick") { startMix(false, MIX_QUICK); return true; }
@@ -958,7 +971,7 @@ function startReview(ids) {
    the moment but sticks better. Queue entries are "deckId|cardId"; the current card's deck becomes S.deckId
    so pictures, factoids and editing all work as they do in a single deck. */
 const MIX_MAX = 40, MIX_NEW = 10, MIX_QUICK = 10;
-const mixDecks = () => Object.values(S.decks).filter(d => d.cards.length && !(d.sample && Object.keys(S.decks).length > 1));
+const mixDecks = () => Object.values(S.decks).filter(d => d.cards.length && !d.paused && !(d.sample && Object.keys(S.decks).length > 1));
 function mixCounts() {
   const now = Date.now(); let due = 0, fresh = 0, decks = 0;
   for (const d of mixDecks()) { let any = false; for (const c of d.cards) { if (c.srs.state === "new") { fresh++; any = true; } else if (c.srs.due <= now) { due++; any = true; } } if (any) decks++; }
@@ -992,11 +1005,19 @@ function frontCard(s, take) {
   if (s.mix) { const [did, cid] = ref.split("|"); S.deckId = did; const d = S.decks[did]; return { ref, d, c: d && d.cards.find(x => x.id === cid) }; }
   const d = S.decks[S.deckId]; return { ref, d, c: d && d.cards.find(x => x.id === ref) };
 }
+// A paused deck stays out of Daily mix but can still be opened and studied on its own. The time lets the two apps agree.
+function togglePause(id) {
+  const d = S.decks[id]; if (!d) return;
+  d.paused = !d.paused; d.pausedAt = Date.now(); d.updated = Date.now(); saveDeck(id, "meta");
+  toast(d.paused ? "Paused. It’s out of Daily mix until you resume it." : "Resumed. It’s back in Daily mix."); render();
+}
+const pauseBtn = d => d.sample ? "" : `<button class="btn" data-act="pause-deck" data-id="${d.id}">${d.paused ? "Resume deck" : "Pause deck"}</button>`;
+const pausedNote = d => d.paused ? `<section class="panel paused-note"><p><b>Paused.</b> This deck stays out of Daily mix. Your progress is kept, and you can still study it here.</p><div class="row">${pauseBtn(d)}</div></section>` : "";
 function mixPanelHTML() {
-  const decks = mixDecks(); if (decks.length < 2) return "";
+  if (!mixDecks().length || Object.values(S.decks).filter(d => !d.sample).length < 2) return "";
   const m = mixCounts(), n = Math.min(MIX_MAX, m.due + m.fresh), behind = m.due > MIX_MAX;
   const text = !n ? "You’re caught up on every deck."
-    : behind ? `${m.due} due across your decks. Rounds of ${MIX_MAX}, so about ${Math.ceil(m.due / MIX_MAX)} to catch up. New cards wait until then, and late cards you still remember get a longer break.`
+    : behind ? `${m.due} due across your decks. Rounds of ${MIX_MAX}, so about ${Math.ceil(m.due / MIX_MAX)} to catch up. New cards wait until then. Not studying a deck right now? Pause it from its page.`
     : `${m.due} due${m.fresh ? ` and ${m.fresh} new` : ""} from ${m.decks} deck${m.decks === 1 ? "" : "s"}, shuffled together.`;
   return `<section class="panel mix">
     <div><b>Daily mix</b><p class="muted">${text}</p></div>
@@ -1123,9 +1144,12 @@ function quizItems(d, n) {
   const ev = cards.filter(c => c.kind !== "claim" && c.arg).map(c => ({ arg: c.arg, t: evidenceOf(c) })).filter(x => x.t);
   const years = [...new Map(cards.filter(c => c.kind === "when" && c.year).map(c => [c.year.label, c.year])).values()];
   const ranked = elig.slice().sort((a, b) => (a.srs.reps - b.srs.reps) || (b.srs.lapses - a.srs.lapses) || (a.srs.due - b.srs.due));
-  const pick = ranked.slice(0, Math.max(n * 3, 30));
+  // mostly cards that are due, so quizzing also works the pile down; the rest are the ones you know least
+  const now = Date.now(), isDue = c => c.srs.state === "review" && c.srs.due <= now;
+  const dueC = shuffle(elig.filter(isDue).sort((a, b) => a.srs.due - b.srs.due).slice(0, n * 3)), main = dueC.splice(0, Math.ceil(n * 0.7));
+  const pick = [...main, ...shuffle(ranked.filter(c => !isDue(c)).slice(0, Math.max(n * 3, 30))), ...dueC];
   const out = [];
-  for (const c of shuffle(pick)) {
+  for (const c of pick) {
     const k = kindOf(c), i0 = idx.get(c.id);
     if (k === "claim") {
       // pick the evidence the note uses against this claim, from among evidence used against other claims
@@ -1157,7 +1181,7 @@ function quizItems(d, n) {
     out.push({ id: c.id, prompt, ctx: frontCtx(c, d), kind: k, options: shuffle([correct, ...ds.slice(0, 3)]), correct });
     if (out.length >= n) break;
   }
-  return out;
+  return shuffle(out);
 }
 function startQuiz() {
   const qs = quizItems(S.decks[S.deckId], 10); if (qs.length < 3) return;
@@ -1180,7 +1204,7 @@ function quizHTML() {
       return `<button class="opt ${cls}" data-act="pick" data-i="${i}" ${answered ? "disabled" : ""}><span class="k">${i + 1}</span><span class="t">${md(o)}</span></button>`;
     }).join("")}</div>
     ${answered ? explainHTML(q) + answerTools(S.decks[S.deckId].cards.find(x => x.id === q.id), true) + sheetHTML() : ""}
-    ${answered ? `<div class="row" style="justify-content:space-between"><p class="hint" style="text-align:left">${s.lastRight ? "Nice." : s.picked === -1 ? "Time’s up. That card goes back in your review pile." : "Missed. That card goes back in your review pile."}</p>
+    ${answered ? `<div class="row" style="justify-content:space-between"><p class="hint" style="text-align:left">${s.lastRight ? (s.lastLight ? `Nice. That counts as a light review: back in ${s.lastLight} days.` : "Nice.") : s.picked === -1 ? "Time’s up. That card goes back in your review pile." : "Missed. That card goes back in your review pile."}</p>
       <button class="btn primary" data-act="next-q" id="next-q">${s.i + 1 >= s.qs.length ? "See results" : "Next question"} →</button></div>
       <p class="hint">Take your time with the answer. <span class="kbd">Enter</span> for the next one.</p>` : ""}
     <p class="hint" ${answered ? "hidden" : ""}>${answered ? "" : S.timed ? 'Answer within 15 seconds. Faster answers score more. <span class="kbd">1</span>–<span class="kbd">4</span>' : 'Take your time. <span class="kbd">1</span>–<span class="kbd">4</span>'}</p>
@@ -1207,11 +1231,12 @@ function pick(i) {
   const s = S.session; if (!s || s.mode !== "quiz" || s.picked !== null) return;
   clearTimeout(qTimer);
   const q = s.qs[s.i], ok = i >= 0 && q.options[i] === q.correct, secs = (performance.now() - s.t0) / 1000;
-  s.picked = i; s.lastRight = ok; s.stats.n++;
+  s.picked = i; s.lastRight = ok; s.lastLight = 0; s.stats.n++;
   const d = S.decks[S.deckId], c = d.cards.find(x => x.id === q.id);
   if (ok) {
     s.combo++; s.stats.right++; s.stats.best = Math.max(s.stats.best, s.combo);
     const xp = Math.round((15 + (S.timed ? Math.max(0, Math.round(10 - secs * 2)) : 0)) * comboMult(s.combo));
+    if (c && lightReview(c.srs, Date.now())) { s.lastLight = c.srs.ivl; s.stats.light = (s.stats.light || 0) + 1; d.updated = Date.now(); saveDeck(S.deckId, "prog"); }
     render(); floaty("+" + xp, document.querySelector(".opt.right")); sfx("good"); gain(xp);
   } else {
     s.combo = 0; s.stats.missed++;
@@ -1373,6 +1398,7 @@ function doneHTML() {
     ${s.stats.levelUp ? `<p><b>Level ${s.stats.levelUp}: ${TITLES[Math.min(s.stats.levelUp - 1, TITLES.length - 1)]}</b></p>` : ""}
     <div class="grid3">${cells.map(([b, l]) => `<div><b>${b}</b><span>${l}</span></div>`).join("")}</div>
     ${tl}
+    ${s.mode === "quiz" && s.stats.light ? `<p class="muted">${s.stats.light} due card${s.stats.light === 1 ? "" : "s"} counted as reviewed.</p>` : ""}
     <div class="lvlbar"><div class="row" style="justify-content:space-between"><span>Lv${L.level} · ${L.title}</span><span class="mono">${L.toNext} XP to Lv${L.level + 1}</span></div><div class="track"><i style="width:0" data-w="${L.pct}"></i></div></div>
     <p class="muted">${todayDone() >= GOAL ? `Daily goal reached. ${streakNow()} day streak.` : `${GOAL - todayDone()} more today to hit your daily goal.`}</p>
     <div class="row" style="justify-content:center">
@@ -1759,6 +1785,7 @@ async function importPackText(text) {
       });
       updated++;
     } else added++;
+    if (old && (old.pausedAt || 0) > (d.pausedAt || 0)) { d.paused = old.paused; d.pausedAt = old.pausedAt; }
     d.cards.forEach(c => { c.srs = c.srs || { state: "new", due: 0, ivl: 0, ease: 2.5, reps: 0, lapses: 0, at: 0 }; });
     S.decks[d.id] = d;
   }
@@ -1774,7 +1801,7 @@ async function importPackText(text) {
 }
 function reviewsSinceSend() {
   let n = 0; const t = S.meta.lastExport || S.meta.importedAt || 0;
-  Object.values(S.decks).forEach(d => d.cards.forEach(c => { if ((c.srs.at || 0) > t || (c.factAt || 0) > t || (c.editAt || 0) > t) n++; }));
+  Object.values(S.decks).forEach(d => { if ((d.pausedAt || 0) > t) n++; d.cards.forEach(c => { if ((c.srs.at || 0) > t || (c.factAt || 0) > t || (c.editAt || 0) > t) n++; }); });
   return n;
 }
 function progressJSON() {
@@ -1782,7 +1809,7 @@ function progressJSON() {
     format: "vault-recall-progress", version: 1, id: uid("g"), packId: S.meta.packId || "", exported: Date.now(),
     xpGained: Math.max(0, (S.profile.xp || 0) - (S.meta.base || 0)),
     profile: { streak: S.profile.streak || 0, lastDay: S.profile.lastDay || "", todayCount: S.profile.todayCount || 0, best: S.profile.best || 0 },
-    decks: Object.values(S.decks).map(d => ({ id: d.id, title: d.title,
+    decks: Object.values(S.decks).map(d => ({ id: d.id, title: d.title, paused: !!d.paused, pausedAt: d.pausedAt || 0,
       cards: Object.fromEntries(d.cards.filter(c => c.srs && c.srs.at).map(c => [c.id, c.srs])),
       facts: Object.fromEntries(d.cards.filter(c => c.factAt).map(c => [c.id, [c.fact || "", c.factAt]])),
       deleted: d.deleted || [],
@@ -1795,14 +1822,8 @@ async function copyProgress() {
   catch (e) { exportProgress(); }
 }
 async function exportProgress() {
-  const out = {
-    format: "vault-recall-progress", version: 1, id: uid("g"), packId: S.meta.packId || "", exported: Date.now(),
-    xpGained: Math.max(0, (S.profile.xp || 0) - (S.meta.base || 0)),
-    profile: { streak: S.profile.streak || 0, lastDay: S.profile.lastDay || "", todayCount: S.profile.todayCount || 0, best: S.profile.best || 0 },
-    decks: Object.values(S.decks).map(d => ({ id: d.id, title: d.title, cards: Object.fromEntries(d.cards.filter(c => c.srs && c.srs.at).map(c => [c.id, c.srs])) })),
-  };
   const name = `Vault Recall progress ${dayStr()}.json`;
-  const file = new File([JSON.stringify(out)], name, { type: "application/json" });
+  const file = new File([progressJSON()], name, { type: "application/json" });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: "Vault Recall progress" });
@@ -1841,11 +1862,11 @@ function render() {
   if (v === "done") requestAnimationFrame(() => { const i = view.querySelector(".lvlbar i"); if (i) i.style.width = i.dataset.w + "%"; });
 }
 function libraryHTML() {
-  const ids = Object.keys(S.decks).sort((a, b) => (S.decks[b].updated || 0) - (S.decks[a].updated || 0));
+  const ids = Object.keys(S.decks).sort((a, b) => (S.decks[a].paused ? 1 : 0) - (S.decks[b].paused ? 1 : 0) || (S.decks[b].updated || 0) - (S.decks[a].updated || 0));
   const rows = ids.map(id => {
     const d = S.decks[id], st = deckStats(d), tot = Math.max(1, st.total);
-    return `<button class="deck-row" data-act="open" data-id="${id}">
-      <h3>${esc(d.title)}</h3>
+    return `<button class="deck-row ${d.paused ? "paused" : ""}" data-act="open" data-id="${id}">
+      <h3>${esc(d.title)} ${d.paused ? '<span class="chip">Paused</span>' : ""}</h3>
       <div class="counts"><span class="due">${st.due} due</span><span>${st.n} new</span><span>${st.total} cards</span></div>
       <div class="mbar" aria-hidden="true"><i class="m" style="width:${st.mast / tot * 100}%"></i><i class="l" style="width:${st.learn / tot * 100}%"></i></div>
     </button>`;
@@ -1894,6 +1915,7 @@ function deckHTML() {
   return `<div class="stage">
     <button class="back-link" data-act="home">← All decks</button>
     <div class="deck-head"><h1>${esc(d.title)}</h1><p class="muted">${st.total} cards${d.source ? " · from " + esc(d.source) : ""}</p></div>
+    ${pausedNote(d)}
     <div class="stats">
       <div class="stat due"><b>${st.due}</b><span>Due now</span></div>
       <div class="stat"><b>${st.n}</b><span>New</span></div>
@@ -1909,7 +1931,7 @@ function deckHTML() {
     </div>
     ${leechPanelHTML(d)}
     <details class="panel browse" ${S.browseOpen ? "open" : ""}><summary>Browse ${st.total} cards</summary><input id="browse-q" class="browse-q" type="search" placeholder="Search this deck" aria-label="Search this deck" autocomplete="off" value="${esc(S.browseQ || "")}"><div class="clist" id="browse-list">${browseHTML(d)}</div></details>
-    <div class="row"><button class="btn danger" data-act="del-deck">Remove from this phone</button></div>
+    <div class="row">${d.paused ? "" : pauseBtn(d)}<button class="btn danger" data-act="del-deck">Remove from this phone</button></div>
   </div>`;
 }
 
